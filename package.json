@@ -1,0 +1,16 @@
+{
+  "name": "osint-monorepo",
+  "private": true,
+  "description": "OSINT stack: API (Bun/Elysia), UI (Vite/React), scrapers (Python)",
+  "scripts": {
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "db:generate": "cd osint-app && DOTENV_CONFIG_PATH=../.env bunx prisma generate",
+    "db:migrate": "cd osint-app && DOTENV_CONFIG_PATH=../.env bunx prisma migrate deploy",
+    "db:migrate:dev": "cd osint-app && DOTENV_CONFIG_PATH=../.env bunx prisma migrate dev",
+    "dev:api": "cd osint-app && DOTENV_CONFIG_PATH=../.env bun run dev",
+    "dev:ui": "cd osint-front && pnpm dev",
+    "dev": "bun x concurrently -k -n api,ui -c blue,magenta \"cd osint-app && DOTENV_CONFIG_PATH=../.env bun run dev\" \"cd osint-front && pnpm run dev\""
+  }
+}

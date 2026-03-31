@@ -1,0 +1,183 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+generator prismabox { 
+  provider = "prismabox"
+  typeboxImportDependencyName = "elysia"
+  typeboxImportVariableName = "t"
+  inputModel = true
+  output   = "../generated/prismabox"
+} 
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Licitacao {
+  id                 Int      @id
+  dataAbertura       String?  @map("data_abertura")
+  objeto             String?
+  modalidade         String?
+  nProcesso          String?  @map("n_processo")
+  valor              BigInt?
+  situacaoLicitacao  String?  @map("situacao_licitacao")
+
+  detalhes           LicitacaoDetalhe?
+  empresasVencedoras LicitacaoEmpresaVencedora[]
+  fiscais            LicitacaoFiscal[]
+  itens              LicitacaoItem[]
+  unidadesGestoras   LicitacaoUnidadeGestora[]
+
+  @@map("licitacoes")
+}
+
+model LicitacaoDetalhe {
+  licitacaoId             Int       @id @map("licitacao_id")
+  dataAbertura            DateTime? @map("data_abertura") @db.Date
+  dataPublicacao          DateTime? @map("data_publicacao") @db.Date
+  localPublicado          String?   @map("local_publicado")
+  localExecucao           String?   @map("local_execucao")
+  statusEntrega           String?   @map("status_entrega")
+  situacao                String?
+  modalidade              String?
+  dataHomologacao         DateTime? @map("data_homologacao") @db.Date
+  publicacaoHomologacao   String?   @map("publicacao_homologacao")
+  valorEstimadoCentavos   BigInt?   @map("valor_estimado_centavos")
+  valorLicitadoCentavos   BigInt?   @map("valor_licitado_centavos")
+  valorTotalItensCentavos BigInt?   @map("valor_total_itens_centavos")
+  rawPayload              Json?     @map("raw_payload")
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt               DateTime  @default(now()) @map("updated_at") @db.Timestamp(6)
+  fetchErro               String?   @map("fetch_erro")
+
+  licitacao Licitacao @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+
+  @@map("licitacoes_detalhes")
+}
+
+model LicitacaoEmpresaVencedora {
+  id           Int     @id @default(autoincrement())
+  licitacaoId  Int     @map("licitacao_id")
+  cnpj         String
+  nome         String?
+
+  licitacao       Licitacao                 @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+  detalhesEmpresa DetalhesEmpresa?
+  socios          Socio[]
+  contratos       LicitacaoEmpresaContrato[]
+
+  @@map("licitacao_empresas_vencedoras")
+}
+
+model DetalhesEmpresa {
+  licitacaoEmpresaId       Int       @id @map("licitacao_empresa_id")
+  ano                      Int?
+  mes                      Int?
+  data                     DateTime? @db.Date
+  cnpjBasico               String?   @map("cnpj_basico")
+  razaoSocial              String?   @map("razao_social")
+  naturezaJuridica         String?   @map("natureza_juridica")
+  qualificacaoResponsavel  String?   @map("qualificacao_responsavel")
+  capitalSocial            Decimal?  @map("capital_social") @db.Decimal(20, 2)
+  porte                    String?
+  enteFederativo           String?   @map("ente_federativo")
+
+  empresa LicitacaoEmpresaVencedora @relation(fields: [licitacaoEmpresaId], references: [id], onDelete: Cascade)
+
+  @@map("detalhes_empresa")
+}
+
+model Socio {
+  id                              Int       @id @default(autoincrement())
+  licitacaoEmpresaId              Int       @map("licitacao_empresa_id")
+  ano                             Int?
+  mes                             Int?
+  data                            DateTime? @db.Date
+  cnpjBasico                      String?   @map("cnpj_basico")
+  tipo                            String?
+  nome                            String?
+  documento                       String?
+  qualificacao                    String?
+  dataEntradaSociedade            DateTime? @map("data_entrada_sociedade") @db.Date
+  idPais                          String?   @map("id_pais")
+  cpfRepresentanteLegal           String?   @map("cpf_representante_legal")
+  nomeRepresentanteLegal          String?   @map("nome_representante_legal")
+  qualificacaoRepresentanteLegal  String?   @map("qualificacao_representante_legal")
+  faixaEtaria                     String?   @map("faixa_etaria")
+
+  empresa LicitacaoEmpresaVencedora @relation(fields: [licitacaoEmpresaId], references: [id], onDelete: Cascade)
+
+  @@map("socios")
+}
+
+model LicitacaoEmpresaContrato {
+  id                  Int       @id @default(autoincrement())
+  licitacaoEmpresaId  Int       @map("licitacao_empresa_id")
+  tipo                String?
+  contrato            String?
+  assinatura          String?
+  valorCentavos       BigInt?   @map("valor_centavos")
+  vigenciaInicio      DateTime? @map("vigencia_inicio") @db.Date
+  vigenciaFim         DateTime? @map("vigencia_fim") @db.Date
+
+  empresa LicitacaoEmpresaVencedora @relation(fields: [licitacaoEmpresaId], references: [id], onDelete: Cascade)
+
+  @@map("licitacao_empresa_contratos")
+}
+
+model LicitacaoFiscal {
+  id           Int     @id @default(autoincrement())
+  licitacaoId  Int     @map("licitacao_id")
+  matricula    String?
+  nome         String?
+  fiscalTipo   String? @map("fiscal_tipo")
+  nPortaria    String? @map("n_portaria")
+  diarioOficial String? @map("diario_oficial")
+
+  licitacao Licitacao @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+
+  @@map("licitacao_fiscais")
+}
+
+model LicitacaoItem {
+  id                Int     @id @default(autoincrement())
+  licitacaoId       Int     @map("licitacao_id")
+  objeto            String?
+  tipo              String?
+  fonteRecurso      String? @map("fonte_recurso")
+  unidade           String?
+  qtd               String?
+  valorItemCentavos BigInt? @map("valor_item_centavos")
+  totalCentavos     BigInt? @map("total_centavos")
+
+  licitacao Licitacao @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+
+  @@map("licitacao_itens")
+}
+
+model LicitacaoUnidadeGestora {
+  id          Int     @id @default(autoincrement())
+  licitacaoId Int     @map("licitacao_id")
+  ordem       String?
+  sigla       String?
+  nome        String?
+
+  licitacao Licitacao @relation(fields: [licitacaoId], references: [id], onDelete: Cascade)
+
+  @@map("licitacao_unidades_gestoras")
+}
+
+model LicitacoesProgress {
+  id                        Int       @id
+  currentStep               Int?      @map("current_step")
+  lastProcessedPage         Int       @default(0) @map("last_processed_page")
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+  lastProcessedLicitacaoId  Int?      @map("last_processed_licitacao_id")
+
+  @@map("licitacoes_progress")
+}

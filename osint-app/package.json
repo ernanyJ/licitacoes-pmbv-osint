@@ -1,0 +1,30 @@
+{
+  "name": "osint-app",
+  "version": "1.0.50",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "bun run --watch src/index.ts",
+    "graph:sync": "bun run scripts/sync-graph.ts",
+    "graph:clear": "bun run scripts/clear-graph.ts",
+    "generate:socios": "bun run scripts/generate-socios.ts",
+    "populate:socios-detalhes": "bun run scripts/populate_socios_detalhes.ts"
+  },
+  "dependencies": {
+    "@elysiajs/openapi": "^1.4.14",
+    "@google/generative-ai": "^0.24.1",
+    "@prisma/adapter-pg": "^7.5.0",
+    "@prisma/client": "^7.5.0",
+    "dotenv": "^17.3.1",
+    "elysia": "latest",
+    "neo4j-driver": "^6.0.1",
+    "pg": "^8.20.0",
+    "prismabox": "^1.1.26"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.20.0",
+    "bun-types": "latest",
+    "prisma": "^7.5.0"
+  },
+  "module": "src/index.js",
+  "type": "module"
+}

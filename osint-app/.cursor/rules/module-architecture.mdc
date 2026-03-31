@@ -1,0 +1,72 @@
+---
+description: Estrutura de módulos Elysia (controller, service, model) alinhada ao padrão licitation
+globs: src/modules/**/*.ts
+alwaysApply: false
+---
+
+# Módulos de domínio (`src/modules/<domínio>/`)
+
+Cada feature fica em uma pasta com três papéis fixos. Não misture camadas no mesmo arquivo.
+
+## Arquivos
+
+| Arquivo | Responsabilidade |
+|---------|------------------|
+| `index.ts` | **Controller Elysia**: rotas, `tags`, schemas de `query` / `params` / `response`, handlers finos. Sem acesso direto ao Prisma. |
+| `service.ts` | **Serviço**: objeto exportado `{nome}Service` com métodos `async` que falam com Prisma (queries, `include`, paginação). |
+| `model.ts` | **Contrato HTTP**: schemas TypeBox (`t.Object`, etc.) + `export type X = Static<typeof Schema>`. Nomes terminando em `ResponseModel` quando descrevem o JSON de saída. |
+
+## Integração na app
+
+- Exportar **um** `Elysia` por módulo, nome `{domínio}Controller` (ex.: `licitationController`).
+- Registrar em `src/index.ts` com `.use(...)`.
+
+## HTTP e OpenAPI
+
+- Agrupar endpoints com `tags: ["NomeDoRecurso"]` (mesmo nome em todas as rotas do módulo).
+- Declarar `response` (e variantes `200` / `404` quando fizer sentido) usando os schemas de `model.ts`.
+- Parâmetros de rota: `params: t.Object({ id: t.Numeric(), ... })`.
+- Query opcional: `t.Optional(t.Numeric())`, etc.
+- **404**: `throw new NotFoundError("Not found")` quando o serviço não achar o recurso.
+
+## Paginação
+
+- Listagens: normalizar `page` e `limit` no handler (valores positivos, default sensato), chamar o serviço, mapear itens, retornar com `paginatedEnvelope` de `src/common/pagination.ts`.
+- Schema de resposta: `paginatedResponseSchema(ItemSchema)` em `model.ts`.
+
+## Mapeamento entidade → API
+
+- O controller pode mapear Prisma → DTO (nullish coalescing, `Number(...)` para decimais, datas com helpers em `src/common/` como `toIsoStringOrEmpty`).
+- Se o mesmo mapeamento se repetir em várias rotas, extrair funções `toXxxResponse` no próprio módulo (ex.: `mappers.ts`) em vez de duplicar blocos grandes no `index.ts`.
+
+## Serviço
+
+- Um único objeto `export const {domínio}Service = { ... }`; métodos nomeados por intenção (`findById`, `getDetails`, `findAll`).
+- Paginação: `skip` / `take` + `count` em paralelo quando fizer sentido (`Promise.all`).
+- Manter includes/queries complexas no serviço, não no controller.
+
+## Evolução sem espaguete
+
+- **Novos campos na API**: atualizar o schema em `model.ts` e o mapeamento no(s) handler(s) ou mapper — evitar tipos soltos só no handler.
+- **Nova rota**: novo `.get`/`.post` no mesmo `index.ts`, lógica nova no `service.ts`, tipos novos em `model.ts`.
+- **Regras de negócio pesadas**: preferir funções puras ou métodos no serviço; não empilhar lógica longa dentro do callback da rota.
+
+## Exemplo mínimo de forma
+
+```typescript
+// model.ts — schema + tipo
+export const FooResponseModel = t.Object({ id: t.Number(), name: t.String() });
+export type FooResponseModel = Static<typeof FooResponseModel>;
+
+// service.ts — só dados
+export const fooService = {
+  findById: async (id: number) => prisma.foo.findUnique({ where: { id } }),
+};
+
+// index.ts — HTTP + mapeamento
+.get("/foo/:id", async ({ params }) => {
+  const row = await fooService.findById(params.id);
+  if (!row) throw new NotFoundError("Not found");
+  return { id: row.id, name: row.name ?? "" };
+}, { tags: ["Foo"], params: t.Object({ id: t.Numeric() }), response: FooResponseModel });
+```
