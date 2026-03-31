@@ -81,7 +81,7 @@ Painel de insights gerados a partir dos agregados do período (IA auxiliar; requ
 - **Equipes de transparência, controle interno ou auditoria** — cruzamentos auditáveis entre portal e cadastro público.
 - **Gestão e compras** — visão de concentração e de gasto por órgão/período.
 - **Analistas e pesquisadores** — padrões temporais e de rede difíceis de ver só em planilhas isoladas.
-- **Desenvolvedores** — API documentada (OpenAPI) e modelo de dados explícito no Prisma.
+- **Desenvolvedores** — API documentada em **`/openapi`** (OpenAPI interativa) e modelo de dados explícito no Prisma.
 
 ---
 
@@ -105,6 +105,14 @@ Monorepo em três pacotes: **API** (`osint-app/`), **interface** (`osint-front/`
 | `osint-app/`  | Backend Bun + Elysia + Prisma + Neo4j + insights (Gemini opcional) |
 | `osint-front/`| React + Vite + painel analítico |
 | `scrape/`     | Scraping do portal → PostgreSQL (`DATABASE_URL`) |
+
+### Documentação da API (OpenAPI)
+
+O backend registra o plugin [`@elysiajs/openapi`](https://github.com/elysiajs/elysia-openapi) com a rota padrão **`/openapi`**. Com a API no ar, abra no navegador:
+
+**http://localhost:3000/openapi**
+
+Nessa página você vê **todas as rotas** do projeto, métodos HTTP, parâmetros, corpos de requisição e modelos de resposta — documentação interativa gerada a partir dos controllers Elysia.
 
 ---
 
@@ -166,7 +174,7 @@ Monorepo em três pacotes: **API** (`osint-app/`), **interface** (`osint-front/`
    - `bun run dev:api` e, em outro terminal, `bun run dev:ui`
    - Ou os dois: `bun run dev`
 
-   - API: http://localhost:3000  
+   - API: http://localhost:3000 — documentação das rotas: http://localhost:3000/openapi  
    - UI: http://localhost:5173 (em dev, `/api` é proxied para a API)
 
 Sincronização do grafo: comando `graph:sync` no backend (conforme rodapé do painel), quando aplicável ao seu fluxo.
